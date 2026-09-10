@@ -1,0 +1,12 @@
+{
+  "checks": {
+    "lock_mismatch": true,
+    "model_mismatch": true,
+    "missing_model": true,
+    "invalid_dictionary": true,
+    "duplicate_dictionary": true,
+    "arch_override": true,
+    "eojeol_character_byte_limits": true
+  },
+  "passed": true
+}

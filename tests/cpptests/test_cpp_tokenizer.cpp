@@ -5,8 +5,7 @@
  * Licensed under your choice of the Redis Source Available License 2.0
  * (RSALv2); or (b) the Server Side Public License v1 (SSPLv1); or (c) the
  * GNU Affero General Public License v3 (AGPLv3).
-*/
-
+ */
 
 #include "gtest/gtest.h"
 #include "stemmer.h"
@@ -136,7 +135,7 @@ TEST_F(TokenizerTest, testTrailingEscapes) {
 TEST_F(TokenizerTest, testEscapedSeparator) {
   auto tk = NewSimpleTokenizer(NULL, NULL, 0);
   char *txt = strdup("hello\\\\ world");
-  const char *expected[] = {"hello\\", "world"}; // note it is normalized
+  const char *expected[] = {"hello\\", "world"};  // note it is normalized
   tk->Start(tk, txt, strlen(txt), 0);
 
   Token tok;
@@ -150,4 +149,25 @@ TEST_F(TokenizerTest, testEscapedSeparator) {
   }
   free(txt);
   tk->Free(tk);
+}
+
+TEST_F(TokenizerTest, testKoreanLanguage) {
+  ASSERT_EQ(RSLanguage_Find("korean", 0), RS_LANG_KOREAN);
+  ASSERT_EQ(RSLanguage_Find("KOREAN", 6), RS_LANG_KOREAN);
+  ASSERT_EQ(RSLanguage_Find("ko", 2), RS_LANG_UNSUPPORTED);
+  ASSERT_STREQ(RSLanguage_ToString(RS_LANG_KOREAN), "korean");
+  ASSERT_STREQ(RSLanguage_ToSnowballStemmer(RS_LANG_KOREAN), "korean");
+  Stemmer *st = NewStemmer(SnowballStemmer, RS_LANG_KOREAN);
+  ASSERT_NE(st, nullptr);
+  size_t len = 0;
+  const char *words[] = {"학생이", "사과를", "먹었다", "공부했다", "예뻤다"};
+  const char *stems[] = {"+학생", "+사과", "+먹다", "+공부하다", "+예쁘다"};
+  for (size_t i = 0; i < 5; ++i) {
+    const char *got = st->Stem(st->ctx, words[i], strlen(words[i]), &len);
+    ASSERT_NE(got, nullptr);
+    ASSERT_EQ(std::string(got, len), stems[i]);
+  }
+  ASSERT_EQ(st->Stem(st->ctx, "걸었다", sizeof("걸었다") - 1, &len), nullptr);
+  ASSERT_EQ(st->Stem(st->ctx, "내가", sizeof("내가") - 1, &len), nullptr);
+  st->Free(st);
 }

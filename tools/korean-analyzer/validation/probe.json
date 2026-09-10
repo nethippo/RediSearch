@@ -1,0 +1,41 @@
+{
+  "concurrency": {
+    "busy": 350,
+    "calls": 400,
+    "errors": 0,
+    "pass": true,
+    "success": 50
+  },
+  "init_including_hash_ms": 707.467266,
+  "latency": [
+    {
+      "bytes": 50,
+      "max_us": 288.384,
+      "mean_us": 187.17486600000115,
+      "p50_us": 185.798,
+      "p95_us": 197.965,
+      "rounds": 1000,
+      "sentences": 1
+    },
+    {
+      "bytes": 500,
+      "max_us": 2917.629,
+      "mean_us": 1922.9584999999993,
+      "p50_us": 1875.181,
+      "p95_us": 2210.108,
+      "rounds": 100,
+      "sentences": 10
+    },
+    {
+      "bytes": 5000,
+      "max_us": 19277.078,
+      "mean_us": 19093.326999999997,
+      "p50_us": 19128.741,
+      "p95_us": 19274.079,
+      "rounds": 20,
+      "sentences": 100
+    }
+  ],
+  "profile": "ko-native-v2:3ac30b9c4756cc18e6ca6a3a57aec08bacf69ea77b9322f02968678a84a39d86",
+  "timing_scope": "warm native Analyze, includes owned result allocation, excludes result free and Redis"
+}

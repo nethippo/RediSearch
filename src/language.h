@@ -5,7 +5,7 @@
  * Licensed under your choice of the Redis Source Available License 2.0
  * (RSALv2); or (b) the Server Side Public License v1 (SSPLv1); or (c) the
  * GNU Affero General Public License v3 (AGPLv3).
-*/
+ */
 #pragma once
 #include <stdlib.h>
 
@@ -45,8 +45,9 @@ typedef enum {
   RS_LANG_YIDDISH,
   RS_LANG_TAGALOG,
   RS_LANG_MALAY,
+  RS_LANG_KOREAN,
   RS_LANG_UNSUPPORTED,
-  RS_LANG_UNSET, // The user did not set the language for FT.SEARCH, use the index language
+  RS_LANG_UNSET,  // The user did not set the language for FT.SEARCH, use the index language
 } RSLanguage;
 
 #define DEFAULT_LANGUAGE RS_LANG_ENGLISH

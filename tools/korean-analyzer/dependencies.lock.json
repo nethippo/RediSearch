@@ -1,0 +1,31 @@
+{
+  "kiwipiepy_version": "0.23.1",
+  "kiwipiepy_commit": "dc52ec476036129caa43a6e9d682471c3a8407dd",
+  "kiwi_commit": "d4e3e63b08252e526b94a38b47041051a70be809",
+  "model_package_version": "0.23.0",
+  "model_type": "cong",
+  "icu_version": "74.2",
+  "unicode_version": "15.1",
+  "model_files": {
+    "combiningRule.txt": "3d864f76eade67b250d37f4ee83de848b04fb14d0cd6ed36c36d0b210ad38ebc",
+    "cong.mdl": "bd9ca89ee1b72e750c8e2166a17c80a0fe3fabd828c78b1f0928486a6b1833a7",
+    "default.dict": "d4293e44b2588d0c3aabbce607a0f41ad3534abd31b34139847b127254e01549",
+    "dialect.dict": "bb6f0ab37dbfcc0fd33dc679121218d24725ae438f31bb362f9b24703e93cda2",
+    "extract.mdl": "a0c92ffc051e43ae497845cdb8d4c8b9e2f359893cb55c67279c76d1d531ee17",
+    "multi.dict": "e9eff7712d163b214c750333a5d388ab77b50ec386ae55b360babcd24c0c3195",
+    "nounchr.mdl": "4b687e36836dd60dcb7addcfcf369ac082b339bab76549574ac1ce2b7ccd6836",
+    "sj.morph": "5e3dab2def6d2cc079e21d5477bd610a391c69045d08caf1e0bbeabda8db8d1b",
+    "typo.dict": "aa15e48fcd32886441fc1ff9719a3109d3192e91d4b67efbd64260610d68322d"
+  },
+  "kiwi_submodules": [
+    " 226ce3aed24702bef1b03dba4b3cb55bc0bf31dd third_party/cpp-btree (226ce3a)",
+    " 05dd959fa26c7e68fa229495a35f55e06a3b9655 third_party/cpuinfo (05dd959)",
+    " 3147391d946bb4b6c68edd901f2add6ac1f31f8c third_party/eigen (3147391)",
+    " 52eb8108c5bdec04579160ae17225d66034bd723 third_party/googletest (52eb810)",
+    " 55f93686c01528224f448c19128836e7df245f72 third_party/json (55f9368)",
+    " fbd8b99c2b828428947d70fdc046bb55609be93e third_party/mimalloc (fbd8b99)",
+    " 862c2e7a4c39717b5a6e590c8a784bcd7924b20b third_party/streamvbyte (862c2e7)",
+    " 8b35dd1c23922231ec2dcb95edea0285189de039 third_party/tclap (heads/master)"
+  ],
+  "source_tree_sha256": "db6a68f322bb44cd27dea4c1efe7c292178225876d16009037cfc878eaf65d16"
+}

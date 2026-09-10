@@ -3,3 +3,4 @@
 #   algorithm  encodings  aliases
 
 tagalog         UTF_8                   tagalog,tl,tgl
+korean          UTF_8                   korean,ko,kor

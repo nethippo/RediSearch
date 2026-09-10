@@ -1,0 +1,391 @@
+{
+  "v1_cases": 236,
+  "v1_differences": [],
+  "golden_cases": 18,
+  "golden_failures": [],
+  "v2_cases": 9,
+  "v2_failures": [],
+  "dictionary_pass": true,
+  "distinct_profiles_pass": true,
+  "embedded_nul_rejection_pass": true,
+  "python_profile": "ko-morph-v1:1396d9b7c534610e",
+  "native_v1_profile": "ko-native-v1:e24337f02e4e1d9117133b22266191ac86ccf1682ee0c2284f7e5dd5d3ed5eaa",
+  "native_v2_profile": "ko-native-v2:3ac30b9c4756cc18e6ca6a3a57aec08bacf69ea77b9322f02968678a84a39d86",
+  "v2_examples": [
+    {
+      "text": "학교에서 책만 읽었다.",
+      "tokens": [
+        {
+          "canonical": "학교",
+          "end_byte": 12,
+          "normalized": "학교에서",
+          "normalized_end": 4,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 0,
+          "surface": "학교에서"
+        },
+        {
+          "canonical": "책",
+          "end_byte": 19,
+          "normalized": "책만",
+          "normalized_end": 7,
+          "normalized_start": 5,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 13,
+          "surface": "책만"
+        },
+        {
+          "canonical": "읽다",
+          "end_byte": 29,
+          "normalized": "읽었다",
+          "normalized_end": 11,
+          "normalized_start": 8,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 20,
+          "surface": "읽었다"
+        }
+      ]
+    },
+    {
+      "text": "학교에서는 책을 읽었다.",
+      "tokens": [
+        {
+          "canonical": "학교",
+          "end_byte": 15,
+          "normalized": "학교에서는",
+          "normalized_end": 5,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 0,
+          "surface": "학교에서는"
+        },
+        {
+          "canonical": "책",
+          "end_byte": 22,
+          "normalized": "책을",
+          "normalized_end": 8,
+          "normalized_start": 6,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 16,
+          "surface": "책을"
+        },
+        {
+          "canonical": "읽다",
+          "end_byte": 32,
+          "normalized": "읽었다",
+          "normalized_end": 12,
+          "normalized_start": 9,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 23,
+          "surface": "읽었다"
+        }
+      ]
+    },
+    {
+      "text": "학생의 책을 읽었다.",
+      "tokens": [
+        {
+          "canonical": "학생",
+          "end_byte": 9,
+          "normalized": "학생의",
+          "normalized_end": 3,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 0,
+          "surface": "학생의"
+        },
+        {
+          "canonical": "책",
+          "end_byte": 16,
+          "normalized": "책을",
+          "normalized_end": 6,
+          "normalized_start": 4,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 10,
+          "surface": "책을"
+        },
+        {
+          "canonical": "읽다",
+          "end_byte": 26,
+          "normalized": "읽었다",
+          "normalized_end": 10,
+          "normalized_start": 7,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 17,
+          "surface": "읽었다"
+        }
+      ]
+    },
+    {
+      "text": "학생도 사과를 먹었다.",
+      "tokens": [
+        {
+          "canonical": "학생",
+          "end_byte": 9,
+          "normalized": "학생도",
+          "normalized_end": 3,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 0,
+          "surface": "학생도"
+        },
+        {
+          "canonical": "사과",
+          "end_byte": 19,
+          "normalized": "사과를",
+          "normalized_end": 7,
+          "normalized_start": 4,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 10,
+          "surface": "사과를"
+        },
+        {
+          "canonical": "먹다",
+          "end_byte": 29,
+          "normalized": "먹었다",
+          "normalized_end": 11,
+          "normalized_start": 8,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 20,
+          "surface": "먹었다"
+        }
+      ]
+    },
+    {
+      "text": "길을 걸었다. 전화를 걸었다.",
+      "tokens": [
+        {
+          "canonical": "길",
+          "end_byte": 6,
+          "normalized": "길을",
+          "normalized_end": 2,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 0,
+          "surface": "길을"
+        },
+        {
+          "canonical": "걷다",
+          "end_byte": 16,
+          "normalized": "걸었다",
+          "normalized_end": 6,
+          "normalized_start": 3,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 7,
+          "surface": "걸었다"
+        },
+        {
+          "canonical": "전화",
+          "end_byte": 27,
+          "normalized": "전화를",
+          "normalized_end": 11,
+          "normalized_start": 8,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 18,
+          "surface": "전화를"
+        },
+        {
+          "canonical": "걸다",
+          "end_byte": 37,
+          "normalized": "걸었다",
+          "normalized_end": 15,
+          "normalized_start": 12,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 28,
+          "surface": "걸었다"
+        }
+      ]
+    },
+    {
+      "text": "소리를 들었다. 짐을 들었다.",
+      "tokens": [
+        {
+          "canonical": "소리",
+          "end_byte": 9,
+          "normalized": "소리를",
+          "normalized_end": 3,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 0,
+          "surface": "소리를"
+        },
+        {
+          "canonical": "듣다",
+          "end_byte": 19,
+          "normalized": "들었다",
+          "normalized_end": 7,
+          "normalized_start": 4,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 10,
+          "surface": "들었다"
+        },
+        {
+          "canonical": "짐",
+          "end_byte": 27,
+          "normalized": "짐을",
+          "normalized_end": 11,
+          "normalized_start": 9,
+          "pos": "NOUN",
+          "rule": "search_particle_chain",
+          "start_byte": 21,
+          "surface": "짐을"
+        },
+        {
+          "canonical": "들다",
+          "end_byte": 37,
+          "normalized": "들었다",
+          "normalized_end": 15,
+          "normalized_start": 12,
+          "pos": "VERB",
+          "rule": "predicate_ending",
+          "start_byte": 28,
+          "surface": "들었다"
+        }
+      ]
+    },
+    {
+      "text": "고양이 국가 사과 마을",
+      "tokens": [
+        {
+          "canonical": "고양이",
+          "end_byte": 9,
+          "normalized": "고양이",
+          "normalized_end": 3,
+          "normalized_start": 0,
+          "pos": "NOUN",
+          "rule": "noun_unchanged",
+          "start_byte": 0,
+          "surface": "고양이"
+        },
+        {
+          "canonical": "국가",
+          "end_byte": 16,
+          "normalized": "국가",
+          "normalized_end": 6,
+          "normalized_start": 4,
+          "pos": "NOUN",
+          "rule": "noun_unchanged",
+          "start_byte": 10,
+          "surface": "국가"
+        },
+        {
+          "canonical": "사과",
+          "end_byte": 23,
+          "normalized": "사과",
+          "normalized_end": 9,
+          "normalized_start": 7,
+          "pos": "NOUN",
+          "rule": "noun_unchanged",
+          "start_byte": 17,
+          "surface": "사과"
+        },
+        {
+          "canonical": "마을",
+          "end_byte": 30,
+          "normalized": "마을",
+          "normalized_end": 12,
+          "normalized_start": 10,
+          "pos": "NOUN",
+          "rule": "noun_unchanged",
+          "start_byte": 24,
+          "surface": "마을"
+        }
+      ]
+    },
+    {
+      "text": "쀍쀍이가 좋았다.",
+      "tokens": [
+        {
+          "canonical": "쀍쀍이가",
+          "end_byte": 12,
+          "normalized": "쀍쀍이가",
+          "normalized_end": 4,
+          "normalized_start": 0,
+          "pos": "UNKNOWN",
+          "rule": "out_of_vocabulary",
+          "start_byte": 0,
+          "surface": "쀍쀍이가"
+        },
+        {
+          "canonical": "좋다",
+          "end_byte": 22,
+          "normalized": "좋았다",
+          "normalized_end": 8,
+          "normalized_start": 5,
+          "pos": "ADJECTIVE",
+          "rule": "predicate_ending",
+          "start_byte": 13,
+          "surface": "좋았다"
+        }
+      ]
+    },
+    {
+      "text": "빨리 매우 조용히 함께",
+      "tokens": [
+        {
+          "canonical": "빨리",
+          "end_byte": 6,
+          "normalized": "빨리",
+          "normalized_end": 2,
+          "normalized_start": 0,
+          "pos": "ADVERB",
+          "rule": "adverb_unchanged",
+          "start_byte": 0,
+          "surface": "빨리"
+        },
+        {
+          "canonical": "매우",
+          "end_byte": 13,
+          "normalized": "매우",
+          "normalized_end": 5,
+          "normalized_start": 3,
+          "pos": "ADVERB",
+          "rule": "adverb_unchanged",
+          "start_byte": 7,
+          "surface": "매우"
+        },
+        {
+          "canonical": "조용히",
+          "end_byte": 23,
+          "normalized": "조용히",
+          "normalized_end": 9,
+          "normalized_start": 6,
+          "pos": "ADVERB",
+          "rule": "adverb_unchanged",
+          "start_byte": 14,
+          "surface": "조용히"
+        },
+        {
+          "canonical": "함께",
+          "end_byte": 30,
+          "normalized": "함께",
+          "normalized_end": 12,
+          "normalized_start": 10,
+          "pos": "ADVERB",
+          "rule": "adverb_unchanged",
+          "start_byte": 24,
+          "surface": "함께"
+        }
+      ]
+    }
+  ]
+}
