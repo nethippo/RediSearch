@@ -21,7 +21,11 @@
 extern "C" {
 #endif
 
-typedef enum { Token_CopyRaw = 0x01, Token_CopyStem = 0x02 } TokenFlags;
+typedef enum {
+  Token_CopyRaw = 0x01,
+  Token_CopyStem = 0x02,
+  Token_BareForm = 0x04,  // The secondary posting mirrors an unstemmed token.
+} TokenFlags;
 
 /* Represents a token found in a document */
 typedef struct {

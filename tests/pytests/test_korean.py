@@ -195,6 +195,7 @@ def testKoreanHadaQueryOptions(env):
     conn.execute_command('HSET', 'opt:{three}', 'title', '공부했다')
     for args, count in [((), 3), (('LANGUAGE', 'english'), 1), (('INFIELDS', 1, 'body'), 2),
                         (('VERBATIM',), 1), (('EXPANDER', 'SYNONYM'), 1),
+                        (('INKEYS', 1, 'opt:{one}'), 1),
                         (('LANGUAGE', 'korean', 'EXPANDER', 'SBSTEM'), 3)]:
         env.expect('FT.SEARCH', 'options', '공부', *args, 'LIMIT', 0, 0, 'DIALECT', 2).equal([count])
         env.expect('FT.AGGREGATE', 'options', '공부', *args, 'GROUPBY', 0, 'REDUCE',
@@ -208,8 +209,13 @@ def testKoreanHadaQueryOptions(env):
     env.expect('FT.AGGREGATE', 'options', '공부', 'LANGUAGE', 'ko',
                'DIALECT', 2).error().contains('No such language')
     env.expect('FT.CREATE', 'override', 'PREFIX', 1, 'override:', 'LANGUAGE', 'english',
-               'SCHEMA', 'body', 'TEXT').ok()
+               'SCHEMA', 'body', 'TEXT', 'raw', 'TEXT', 'NOSTEM').ok()
     conn.execute_command('HSET', 'override:{one}', 'body', '공부하다')
+    env.expect('FT.CREATE', 'stops', 'PREFIX', 1, 'stops:', 'LANGUAGE', 'korean',
+               'STOPWORDS', 1, '공부', 'SCHEMA', 'body', 'TEXT').ok()
+    conn.execute_command('HSET', 'stops:{one}', 'body', '공부하다')
+    env.expect('FT.AGGREGATE', 'stops', '공부', 'NOSTOPWORDS', 'GROUPBY', 0,
+               'REDUCE', 'COUNT', 0, 'AS', 'total', 'DIALECT', 2).equal([1, ['total', '1']])
     env.expect('FT.AGGREGATE', 'override', '공부', 'LANGUAGE', 'korean', 'GROUPBY', 0,
                'REDUCE', 'COUNT', 0, 'AS', 'total', 'DIALECT', 2).equal([1, ['total', '1']])
 
@@ -227,3 +233,19 @@ def testKoreanHadaOffsets(env):
                'DIALECT', 2).equal([1, 'pos:2'])
     env.expect('FT.SEARCH', 'positions', '공부', 'INKEYS', 1, 'pos:1', 'RETURN', 1, 'raw',
                'HIGHLIGHT', 'FIELDS', 1, 'raw', 'DIALECT', 2).equal([1, 'pos:1', ['raw', raw]])
+
+
+@skip(cluster=True)
+def testKoreanHadaMixedPostings(env):
+    """Bare mirrors retain field weight and remain hidden from term enumeration."""
+    conn = getConnectionByEnv(env)
+    env.expect('FT.CREATE', 'mixed', 'PREFIX', 1, 'm:', 'LANGUAGE', 'korean',
+               'SCHEMA', 'body', 'TEXT', 'WEIGHT', 5, 'raw', 'TEXT', 'NOSTEM').ok()
+    conn.execute_command('HSET', 'm:1', 'body', '공부')
+    conn.execute_command('HSET', 'm:2', 'body', '공부하다')
+    env.expect('FT.SEARCH', 'mixed', '공부', 'NOCONTENT', 'WITHSCORES', 'SCORER', 'DISMAX',
+               'DIALECT', 2).equal([2, 'm:1', '5', 'm:2', '2.5'])
+    env.expect('FT.SEARCH', 'mixed', "w'??공부'", 'VERBATIM', 'NOCONTENT',
+               'DIALECT', 2).equal([0])
+    terms = env.cmd('FT.SPELLCHECK', 'mixed', '가나공부', 'DISTANCE', 2)
+    env.assertEqual([word for score, word in terms[0][2]], ['공부'])

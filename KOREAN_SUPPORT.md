@@ -72,11 +72,12 @@ loaded. The list excludes ambiguous pairs such as 일 and 일하다.
 The rule applies to Korean TEXT queries. Quoted phrases, VERBATIM, TAG,
 and NOSTEM fields bypass pair expansion. When a schema mixes stem-enabled
 and NOSTEM text, the same literal can occur in both fields. Their normal
-postings share token positions. For these schemas only, Korean indexing
+postings share token positions. For these schemas only, indexing
 isolates the seven pairs in stem-enabled fields using two internal prefixes
 for bare and inflected forms. This keeps positions and highlighting separate
 and works with NOFIELDS. It costs one extra posting for a bare member of a
-pair. For other words, mixed NOFIELDS queries omit the additional literal
+pair, even on documents in other languages so that explicit Korean queries
+can find bare forms. For other words, mixed NOFIELDS queries omit the additional literal
 lemma lookup because the field of origin is unavailable.
 
 **Upgrade** — Reindex existing Korean documents to populate the newly
@@ -86,7 +87,8 @@ field with FT.ALTER. For schemas without NOSTEM, existing stems such as
 공부했다 benefit from expansion immediately. Use the same build on every
 shard. The command syntax, reply format and RDB encoding are unchanged.
 
-The cluster coordinator forwards LANGUAGE, EXPANDER, INFIELDS, SLOP and INORDER to
+The cluster coordinator forwards LANGUAGE, EXPANDER, INFIELDS, INKEYS,
+NOSTOPWORDS, SLOP and INORDER to
 FT.AGGREGATE shards for Korean indexes and explicit Korean queries.
 Use the same indexing and query language for full inflection coverage.
 

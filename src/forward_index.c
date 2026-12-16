@@ -259,7 +259,8 @@ int forwardIndexTokenFunc(ForwardIndexTokenizerCtx *tokCtx, const Token *tokInfo
                            tokCtx->fieldScore, tokCtx->fieldId, options);
 
   if (tokInfo->stem) {
-    int stemopts = TOKOPT_F_STEM;
+    // A bare mirror retains field weight without counting the token twice in document length.
+    int stemopts = (tokInfo->flags & Token_BareForm) ? 0 : TOKOPT_F_STEM;
     if (tokInfo->flags & Token_CopyStem) {
       stemopts |= TOKOPT_F_COPYSTR;
     }

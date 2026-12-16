@@ -601,7 +601,7 @@ static void buildMRCommand(RedisModuleString **argv, int argc, ProfileOptions pr
   // Expansion runs on each shard. Preserve the parsed options when the query
   // selects Korean or overrides a Korean index default. Raw argv searches can
   // mistake parameter values and field names for option keywords.
-  char fieldCount[32], slop[32];
+  char fieldCount[32], keyCount[32], slop[32];
   if (sp->rule->lang_default == RS_LANG_KOREAN || opts->language == RS_LANG_KOREAN) {
     const char *language = RSLanguage_ToString(opts->language);
     if (language) {
@@ -619,6 +619,19 @@ static void buildMRCommand(RedisModuleString **argv, int argc, ProfileOptions pr
     }
     if (opts->flags & Search_InOrder) {
       APPEND_LITERAL("INORDER");
+    }
+    if (opts->flags & Search_NoStopWords) {
+      APPEND_LITERAL("NOSTOPWORDS");
+    }
+    if (opts->inkeys) {
+      APPEND_LITERAL("INKEYS");
+      int countLen = snprintf(keyCount, sizeof(keyCount), "%zu", opts->ninkeys);
+      APPEND_ARG(keyCount, (size_t)countLen);
+      for (size_t i = 0; i < opts->ninkeys; ++i) {
+        size_t len;
+        const char *key = RedisModule_StringPtrLen(opts->inkeys[i], &len);
+        APPEND_ARG(key, len);
+      }
     }
     if (opts->legacy.ninfields) {
       APPEND_LITERAL("INFIELDS");

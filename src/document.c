@@ -209,12 +209,11 @@ RSAddDocumentCtx *NewAddDocumentCtx(IndexSpec *sp, Document *doc, QueryError *st
   aCtx->specFlags = sp->flags;
   // Cache this under the spec lock before tokenization can run asynchronously.
   aCtx->isolateKoreanForms = false;
-  if (doc->language == RS_LANG_KOREAN) {
-    for (size_t i = 0; i < sp->numFields; ++i) {
-      if (FieldSpec_IsIndexableText(&sp->fields[i]) && FieldSpec_IsNoStem(&sp->fields[i])) {
-        aCtx->isolateKoreanForms = true;
-        break;
-      }
+  // A query can select Korean even if the document uses another language.
+  for (size_t i = 0; i < sp->numFields; ++i) {
+    if (FieldSpec_IsIndexableText(&sp->fields[i]) && FieldSpec_IsNoStem(&sp->fields[i])) {
+      aCtx->isolateKoreanForms = true;
+      break;
     }
   }
   aCtx->spec = sp;
@@ -517,6 +516,9 @@ FIELD_PREPROCESSOR(fulltextPreprocessor) {
             memcpy(form + sizeof(KOREAN_FORM_PREFIX) - 1, lemma, len);
             tok.stemLen = sizeof(KOREAN_FORM_PREFIX) - 1 + len;
             form[tok.stemLen] = '\0';
+            if (!tok.stem) {
+              tok.flags |= Token_BareForm;
+            }
             tok.stem = form;
             tok.flags |= Token_CopyStem;
           }

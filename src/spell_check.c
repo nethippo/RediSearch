@@ -7,6 +7,7 @@
  * GNU Affero General Public License v3 (AGPLv3).
 */
 #include "spell_check.h"
+#include "korean_hada.h"
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -160,6 +161,13 @@ static void SpellCheck_FindCandidates(SpellCheckCtx *scCtx, Trie *t, const char 
   }
   while (TrieIterator_Next(it, &rstr, &slen, NULL, &score, NULL, &dist)) {
     char *res = runesToStr(rstr, slen, &candidateLen);
+    // Internal Korean postings share the term trie with spelling candidates.
+    if (t == scCtx->sctx->spec->terms && candidateLen >= sizeof(KOREAN_FORM_PREFIX) - 1 &&
+        (!memcmp(res, KOREAN_FORM_PREFIX, sizeof(KOREAN_FORM_PREFIX) - 1) ||
+         !memcmp(res, KOREAN_STEM_PREFIX, sizeof(KOREAN_STEM_PREFIX) - 1))) {
+      rm_free(res);
+      continue;
+    }
     double score;
     if ((score = SpellCheck_GetScore(scCtx, res, candidateLen, fieldMask)) != -1) {
       SpellCheckCandidates_Add(s, res, candidateLen, score, incr);
