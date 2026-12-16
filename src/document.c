@@ -19,6 +19,7 @@
 #include "sorting_vector_ffi.h"
 #include "spec.h"
 #include "tokenize.h"
+#include "korean_hada.h"
 #include "rmalloc.h"
 #include "indexer.h"
 #include "tag_index.h"
@@ -206,6 +207,15 @@ RSAddDocumentCtx *NewAddDocumentCtx(IndexSpec *sp, Document *doc, QueryError *st
   aCtx->sctx = NULL;
   aCtx->next = NULL;
   aCtx->specFlags = sp->flags;
+  // Cache this under the spec lock before tokenization can run asynchronously.
+  aCtx->isolateKoreanForms = false;
+  // A query can select Korean even if the document uses another language.
+  for (size_t i = 0; i < sp->numFields; ++i) {
+    if (FieldSpec_IsIndexableText(&sp->fields[i]) && FieldSpec_IsNoStem(&sp->fields[i])) {
+      aCtx->isolateKoreanForms = true;
+      break;
+    }
+  }
   aCtx->spec = sp;
   aCtx->disk.batch = NULL;
   aCtx->disk.oldDocId = 0;
@@ -493,6 +503,25 @@ FIELD_PREPROCESSOR(fulltextPreprocessor) {
           // Skip empty values if the field should not index them
           // Empty tokens are returned only if the original value was empty
           continue;
+        }
+        // In mixed schemas the same surface term in NOSTEM shares a raw
+        // posting with this field. Keep only eligible offsets in the stem.
+        char form[sizeof(KOREAN_FORM_PREFIX) + KOREAN_VERB_LEN];
+        if (aCtx->isolateKoreanForms && !FieldSpec_IsNoStem(fs)) {
+          const char *lemma = tok.stem ? tok.stem + 1 : tok.tok;
+          size_t len = tok.stem ? tok.stemLen - 1 : tok.tokLen;
+          if (Korean_HadaVerb(lemma, len)) {
+            memcpy(form, tok.stem ? KOREAN_STEM_PREFIX : KOREAN_FORM_PREFIX,
+                   sizeof(KOREAN_FORM_PREFIX) - 1);
+            memcpy(form + sizeof(KOREAN_FORM_PREFIX) - 1, lemma, len);
+            tok.stemLen = sizeof(KOREAN_FORM_PREFIX) - 1 + len;
+            form[tok.stemLen] = '\0';
+            if (!tok.stem) {
+              tok.flags |= Token_BareForm;
+            }
+            tok.stem = form;
+            tok.flags |= Token_CopyStem;
+          }
         }
         forwardIndexTokenFunc(&tokCtx, &tok);
         if (tok.allocatedTok) {

@@ -215,6 +215,11 @@ impl Expansion<'_> {
         if self.cap_reached() {
             return ControlFlow::Break(());
         }
+        // Internal Korean postings (src/korean_hada.h) are for direct stem
+        // lookups only. Never expose them via fuzzy or wildcard expansion.
+        if matches!(term_bytes, [b'+', 0x1e | 0x1f, ..]) {
+            return ControlFlow::Continue(());
+        }
         self.push_child_ignoring_cap(num_docs, term_bytes);
         ControlFlow::Continue(())
     }

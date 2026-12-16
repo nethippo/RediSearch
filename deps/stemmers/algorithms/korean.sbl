@@ -5,11 +5,13 @@
 // See KOREAN_SUPPORT.md for coverage and the independent native analyzer.
 
 externals ( stem )
-routines ( noun verb )
+routines ( noun verb hada )
 stringescapes {}
 
 stringdef uAC00 '{U+AC00}'
 stringdef uAC15 '{U+AC15}'
+stringdef uAC1C '{U+AC1C}'
+stringdef uAC80 '{U+AC80}'
 stringdef uAC8C '{U+AC8C}'
 stringdef uACE0 '{U+ACE0}'
 stringdef uACF5 '{U+ACF5}'
@@ -38,12 +40,14 @@ stringdef uB978 '{U+B978}'
 stringdef uB97C '{U+B97C}'
 stringdef uB9AC '{U+B9AC}'
 stringdef uB9C8 '{U+B9C8}'
+stringdef uB9CC '{U+B9CC}'
 stringdef uBA39 '{U+BA39}'
 stringdef uBA74 '{U+BA74}'
 stringdef uBAA8 '{U+BAA8}'
 stringdef uBAB0 '{U+BAB0}'
 stringdef uBB34 '{U+BB34}'
 stringdef uBC14 '{U+BC14}'
+stringdef uBC1C '{U+BC1C}'
 stringdef uBC25 '{U+BC25}'
 stringdef uBCF4 '{U+BCF4}'
 stringdef uBD24 '{U+BD24}'
@@ -54,6 +58,7 @@ stringdef uBEE4 '{U+BEE4}'
 stringdef uC058 '{U+C058}'
 stringdef uC05C '{U+C05C}'
 stringdef uC0AC '{U+C0AC}'
+stringdef uC0C9 '{U+C0C9}'
 stringdef uC0DD '{U+C0DD}'
 stringdef uC11C '{U+C11C}'
 stringdef uC120 '{U+C120}'
@@ -63,11 +68,15 @@ stringdef uC558 '{U+C558}'
 stringdef uC591 '{U+C591}'
 stringdef uC5B4 '{U+C5B4}'
 stringdef uC5C8 '{U+C5C8}'
+stringdef uC5F0 '{U+C5F0}'
+stringdef uC600 '{U+C600}'
 stringdef uC608 '{U+C608}'
 stringdef uC640 '{U+C640}'
 stringdef uC654 '{U+C654}'
 stringdef uC694 '{U+C694}'
+stringdef uC6A9 '{U+C6A9}'
 stringdef uC6B0 '{U+C6B0}'
+stringdef uC6B4 '{U+C6B4}'
 stringdef uC6B8 '{U+C6B8}'
 stringdef uC720 '{U+C720}'
 stringdef uC73C '{U+C73C}'
@@ -97,6 +106,8 @@ stringdef uD76C '{U+D76C}'
 define noun as (
     among (
         '{uD559}{uAD50}' // 학교
+        '{uACF5}{uBD80}' // 공부
+        '{uC5F0}{uAD6C}' // 연구
         '{uC0AC}{uACFC}' // 사과
         '{uB098}{uBB34}' // 나무
         '{uCE5C}{uAD6C}' // 친구
@@ -117,6 +128,10 @@ define noun as (
         '{uCC45}' // 책
         '{uD559}{uC0DD}' // 학생
         '{uC0AC}{uB78C}' // 사람
+        '{uAC80}{uC0C9}' // 검색
+        '{uAC1C}{uBC1C}' // 개발
+        '{uC0AC}{uC6A9}' // 사용
+        '{uC6B4}{uB3D9}' // 운동
         '{uC0AC}{uB791}' // 사랑
         '{uC11C}{uC6B8}' // 서울
         '{uC120}{uC0DD}{uB2D8}' // 선생님
@@ -129,6 +144,41 @@ define noun as (
             atlimit delete
         )
     )
+)
+
+// Only the listed complete bases may take these endings. Keep the base
+// outside the slice so all seven verbs share one replacement.
+define hada as (
+    among (
+        '{uACF5}{uBD80}' // 공부
+        '{uAC80}{uC0C9}' // 검색
+        '{uAC1C}{uBC1C}' // 개발
+        '{uC5F0}{uAD6C}' // 연구
+        '{uC0AC}{uC6A9}' // 사용
+        '{uC6B4}{uB3D9}' // 운동
+        '{uC0AC}{uB791}' // 사랑
+    )
+    [ among (
+        '{uD588}{uB2E4}' // 했다
+        '{uD588}{uC2B5}{uB2C8}{uB2E4}' // 했습니다
+        '{uD588}{uC5B4}{uC694}' // 했어요
+        '{uD588}{uACE0}' // 했고
+        '{uD588}{uC9C0}{uB9CC}' // 했지만
+        '{uD588}{uB2E4}{uACE0}' // 했다고
+        '{uD588}{uC73C}{uBA74}' // 했으면
+        '{uD55C}{uB2E4}' // 한다
+        '{uD569}{uB2C8}{uB2E4}' // 합니다
+        '{uD558}{uACE0}' // 하고
+        '{uD558}{uBA74}' // 하면
+        '{uD574}{uC11C}' // 해서
+        '{uD574}{uC694}' // 해요
+        '{uD574}{uB3C4}' // 해도
+        '{uD558}{uB294}' // 하는
+        '{uD55C}' // 한
+        '{uD558}{uC600}{uB2E4}' // 하였다
+        '{uD558}{uC600}{uC2B5}{uB2C8}{uB2E4}' // 하였습니다
+    ) ]
+    atlimit <- '{uD558}{uB2E4}'
 )
 
 define verb as (
@@ -234,14 +284,6 @@ define verb as (
         '{uBAB0}{uB77C}{uC694}' // 몰라요
         '{uBAA8}{uB974}{uB294}' // 모르는
         (atlimit ] <- '{uBAA8}{uB974}{uB2E4}')
-        // 공부하다
-        '{uACF5}{uBD80}{uD588}{uB2E4}' // 공부했다
-        '{uACF5}{uBD80}{uD588}{uC2B5}{uB2C8}{uB2E4}' // 공부했습니다
-        '{uACF5}{uBD80}{uD558}{uACE0}' // 공부하고
-        '{uACF5}{uBD80}{uD558}{uBA74}' // 공부하면
-        '{uACF5}{uBD80}{uD574}{uC694}' // 공부해요
-        '{uACF5}{uBD80}{uD558}{uB294}' // 공부하는
-        (atlimit ] <- '{uACF5}{uBD80}{uD558}{uB2E4}')
         // 달리다
         '{uB2EC}{uB838}{uB2E4}' // 달렸다
         '{uB2EC}{uB838}{uC5B4}{uC694}' // 달렸어요
@@ -253,5 +295,5 @@ define verb as (
 )
 
 define stem as (
-    do (noun or verb)
+    do (noun or hada or verb)
 )

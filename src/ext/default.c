@@ -29,6 +29,7 @@
 #include "field_spec.h"
 #include "index_result_rs.h"
 #include "language.h"
+#include "korean_hada.h"
 #include "query_error.h"
 #include "query_error_ffi.h"
 #include "query_internal.h"
@@ -498,6 +499,8 @@ static double HammingDistanceScorer(const ScoringFunctionArgs *ctx, const RSInde
 
 typedef struct {
   int isCn;
+  bool koreanStemOnly;
+  t_fieldMask koreanFields;
   union {
     struct {
       RSTokenizer *tokenizer;
@@ -534,6 +537,43 @@ static void expandCn(RSQueryExpanderCtx *ctx, RSToken *token) {
   ctx->ExpandTokenWithPhrase(ctx, (const char **)tokVec->data, tokVec->top, token->flags, 0, 0);
 }
 
+// Unqualified queries also reach NOSTEM fields. A plain derived term can match
+// those fields even though they never store prefixed stems.
+static t_fieldMask koreanStemFields(const IndexSpec *spec) {
+  if (!spec) {
+    return RS_FIELDMASK_ALL;
+  }
+
+  t_fieldMask allowed = 0;
+  bool hasNoStem = false;
+  for (size_t i = 0; i < spec->numFields; ++i) {
+    const FieldSpec *fs = &spec->fields[i];
+    if (!FieldSpec_IsIndexableText(fs)) {
+      continue;
+    }
+    if (FieldSpec_IsNoStem(fs)) {
+      hasNoStem = true;
+    } else {
+      allowed |= FIELD_BIT(fs);
+    }
+  }
+  return hasNoStem ? allowed : RS_FIELDMASK_ALL;
+}
+
+// The paired term is a lower-weight alternative to the user's own term.
+static void addKoreanTerm(RSQueryExpanderCtx *ctx, const char *prefix, size_t prefixLen,
+                          const char *form, size_t len, double weight) {
+  char *text = rm_malloc(prefixLen + len + 1);
+  memcpy(text, prefix, prefixLen);
+  memcpy(text + prefixLen, form, len);
+  text[prefixLen + len] = '\0';
+  QueryNode *parent = *ctx->currentNode;
+  QueryNode *term = NewTokenNodeExpanded(ctx->qast, text, prefixLen + len, 0);
+  term->opts.fieldMask = parent->opts.fieldMask;
+  term->opts.weight = weight;
+  QueryNode_AddChild(parent, term);
+}
+
 /******************************************************************************************
  *
  * Stemmer based query expander
@@ -552,6 +592,13 @@ int StemmerExpander(RSQueryExpanderCtx *ctx, RSToken *token) {
     } else {
       dd = ctx->privdata = rm_calloc(1, sizeof(*dd));
       dd->isCn = 0;
+      if (ctx->language == RS_LANG_KOREAN) {
+        const IndexSpec *spec = ctx->handle ? ctx->handle->spec : NULL;
+        dd->koreanFields = koreanStemFields(spec);
+        // NOFIELDS cannot scope ordinary bare lemma lookups to stem-enabled fields.
+        dd->koreanStemOnly =
+            spec && dd->koreanFields != RS_FIELDMASK_ALL && !Index_StoreFieldMask(spec);
+      }
       sb = dd->data.latin = sb_stemmer_new(RSLanguage_ToSnowballStemmer(ctx->language), NULL);
     }
   }
@@ -575,16 +622,19 @@ int StemmerExpander(RSQueryExpanderCtx *ctx, RSToken *token) {
   if (stemmed) {
     int sl = sb_stemmer_length(sb);
 
-    // Make a copy of the stemmed buffer with the + prefix given to stems
-    char *dup = rm_malloc(sl + 2);
-    dup[0] = STEM_PREFIX;
-    memcpy(dup + 1, stemmed, sl + 1);
-
     // Get fieldMask which includes only expandable fields
     QueryNode *qn = *ctx->currentNode;
     t_fieldMask orig_fm = qn->opts.fieldMask;
     t_fieldMask expandable_fm = qn->opts.fieldMask;
-    if (orig_fm != RS_FIELDMASK_ALL) {
+    if (ctx->language == RS_LANG_KOREAN) {
+      expandable_fm &= dd->koreanFields;
+      if (!expandable_fm) {
+        return REDISMODULE_OK;
+      }
+      if (dd->koreanStemOnly) {
+        expandable_fm = orig_fm;
+      }
+    } else if (orig_fm != RS_FIELDMASK_ALL) {
       t_fieldMask fm = qn->opts.fieldMask;
       t_fieldMask bit_mask = 1;
       while (fm) {
@@ -613,9 +663,43 @@ int StemmerExpander(RSQueryExpanderCtx *ctx, RSToken *token) {
     // Add expanded nodes with corresponding field mask
     qn = *ctx->currentNode;
     qn->opts.fieldMask = expandable_fm;
-    ctx->ExpandToken(ctx, dup, sl + 1, 0x0);  // TODO: Set proper flags here
-    if (sl != token->len || strncmp((const char *)stemmed, token->str, token->len)) {
-      ctx->ExpandToken(ctx, rm_strndup((const char *)stemmed, sl), sl, 0x0);
+    size_t firstStem = QueryNode_NumChildren(qn);
+    const char *stem = (const char *)stemmed;
+    const char *verb = ctx->language == RS_LANG_KOREAN ? Korean_HadaVerb(stem, sl) : NULL;
+    bool mixed = verb && dd->koreanFields != RS_FIELDMASK_ALL;
+    bool changed = sl != token->len || strncmp(stem, token->str, sl);
+    if (!mixed) {
+      char *dup = rm_malloc(sl + 2);
+      dup[0] = STEM_PREFIX;
+      memcpy(dup + 1, stemmed, sl + 1);
+      ctx->ExpandToken(ctx, dup, sl + 1, 0);
+      if (!dd->koreanStemOnly && changed) {
+        ctx->ExpandToken(ctx, rm_strndup(stem, sl), sl, 0);
+      }
+    }
+    if (verb) {
+      size_t otherLen = sl == KOREAN_NOUN_LEN ? KOREAN_VERB_LEN : KOREAN_NOUN_LEN;
+      if (mixed) {
+        // Raw postings merge offsets across fields. Use isolated positions for
+        // the recognized form and its partner when some fields opt out.
+        addKoreanTerm(ctx, KOREAN_STEM_PREFIX, sizeof(KOREAN_STEM_PREFIX) - 1, verb, sl, 1);
+        if (changed) {
+          addKoreanTerm(ctx, KOREAN_FORM_PREFIX, sizeof(KOREAN_FORM_PREFIX) - 1, verb, sl, 1);
+        }
+        addKoreanTerm(ctx, KOREAN_FORM_PREFIX, sizeof(KOREAN_FORM_PREFIX) - 1, verb, otherLen, 0.5);
+        addKoreanTerm(ctx, KOREAN_STEM_PREFIX, sizeof(KOREAN_STEM_PREFIX) - 1, verb, otherLen, 0.5);
+      } else {
+        addKoreanTerm(ctx, "", 0, verb, otherLen, 0.5);
+        addKoreanTerm(ctx, "+", 1, verb, otherLen, 0.5);
+      }
+    }
+    // A single surviving leaf may be evaluated without its union. Apply
+    // the original token weight directly to every Korean expansion.
+    if (ctx->language == RS_LANG_KOREAN) {
+      double weight = qn->children[0]->opts.weight;
+      for (size_t i = firstStem; i < QueryNode_NumChildren(qn); ++i) {
+        qn->children[i]->opts.weight *= weight;
+      }
     }
     // Restore field mask of UNION node
     qn->opts.fieldMask = orig_fm;
