@@ -65,3 +65,98 @@ def testKoreanUpdateDeleteAndLanguageField(env):
     conn.execute_command('DEL', 'language:1')
     env.expect('FT.SEARCH', 'ko_field', '읽다', 'LANGUAGE', 'korean',
                'NOCONTENT', 'DIALECT', 2).equal([0])
+
+
+@skip(cluster=True)
+def testKoreanHadaFamilies(env):
+    """Both query paths should find surface and stem postings in both directions."""
+    conn = getConnectionByEnv(env)
+    env.expect('FT.CREATE', 'families', 'PREFIX', 1, 'family:', 'LANGUAGE', 'korean',
+               'STOPWORDS', 0, 'SCHEMA', 'body', 'TEXT').ok()
+    families = [('공부', '를'), ('검색', '을'), ('개발', '을'), ('연구', '를'),
+                ('사용', '을'), ('운동', '을'), ('사랑', '을')]
+    for noun, particle in families:
+        for suffix in ('', particle, '하다', '했다', '합니다', '하는'):
+            word = noun + suffix
+            conn.execute_command('HSET', 'family:' + word, 'body', word)
+    for noun, particle in families:
+        expected = sorted('family:' + noun + suffix for suffix in
+                          ('', particle, '하다', '했다', '합니다', '하는'))
+        for suffix in ('', particle, '하다', '했습니다', '한', '하였다'):
+            query = '@body:' + noun + suffix
+            result = env.cmd('FT.SEARCH', 'families', query, 'NOCONTENT', 'DIALECT', 2)
+            env.assertEqual([result[0], *sorted(result[1:])], [6, *expected], message=query)
+            env.expect('FT.AGGREGATE', 'families', query, 'GROUPBY', 0,
+                       'REDUCE', 'COUNT', 0, 'AS', 'total', 'DIALECT', 2).equal([1, ['total', '6']])
+
+
+@skip(cluster=True)
+def testKoreanHadaScope(env):
+    """Keep exact, field-limited, TAG and non-Korean queries isolated."""
+    conn = getConnectionByEnv(env)
+    env.expect('FT.CREATE', 'scope', 'PREFIX', 1, 'scope:', 'LANGUAGE', 'korean',
+               'STOPWORDS', 0, 'SCHEMA', 'body', 'TEXT', 'raw', 'TEXT', 'NOSTEM',
+               'category', 'TAG').ok()
+    conn.execute_command('HSET', 'scope:1', 'body', '한국어 공부했다', 'category', '공부하다')
+    conn.execute_command('HSET', 'scope:2', 'raw', '공부하다')
+    conn.execute_command('HSET', 'scope:3', 'body', '공부방 공부법 재공부했다 일하다 필요하다')
+    conn.execute_command('HSET', 'scope:4', 'raw', '공부')
+    conn.execute_command('HSET', 'scope:5', 'body', '공부 공부하고 공부를')
+    for query in ('공부', '@body|raw:공부'):
+        result = env.cmd('FT.SEARCH', 'scope', query, 'NOCONTENT', 'DIALECT', 2)
+        env.assertEqual([result[0], *sorted(result[1:])], [3, 'scope:1', 'scope:4', 'scope:5'])
+    for query in ('@raw:공부했다', '@category:{공부}', '일', '필요', '"한국어 공부"'):
+        env.expect('FT.SEARCH', 'scope', query, 'NOCONTENT', 'DIALECT', 2).equal([0])
+    for options in (('VERBATIM',), ('INFIELDS', 1, 'raw')):
+        env.expect('FT.SEARCH', 'scope', '공부하다', *options, 'NOCONTENT',
+                   'DIALECT', 2).equal([1, 'scope:2'])
+    env.expect('FT.SEARCH', 'scope', '@body:공부', 'LANGUAGE', 'english',
+               'NOCONTENT', 'DIALECT', 2).equal([1, 'scope:5'])
+    env.expect('FT.SEARCH', 'scope', '@body:(한국어 $q)', 'PARAMS', 2, 'q', '공부',
+               'RETURN', 1, 'body', 'DIALECT', 2).equal([1, 'scope:1', ['body', '한국어 공부했다']])
+    env.expect('FT.AGGREGATE', 'scope', '공부', 'VERBATIM', 'GROUPBY', 0,
+               'REDUCE', 'COUNT', 0, 'AS', 'total', 'DIALECT', 2).equal([1, ['total', '2']])
+    for _ in env.reloadingIterator():
+        env.expect('FT.AGGREGATE', 'scope', '@body:공부', 'GROUPBY', 0,
+                   'REDUCE', 'COUNT', 0, 'AS', 'total', 'DIALECT', 2).equal([1, ['total', '2']])
+
+
+@skip(cluster=True)
+def testKoreanHadaNoFields(env):
+    """NOFIELDS cannot restrict derived matches to a subset of the TEXT fields."""
+    conn = getConnectionByEnv(env)
+    env.expect('FT.CREATE', 'nf', 'PREFIX', 1, 'nf:', 'LANGUAGE', 'korean', 'NOFIELDS',
+               'SCHEMA', 'body', 'TEXT', 'raw', 'TEXT', 'NOSTEM').ok()
+    conn.execute_command('HSET', 'nf:1', 'raw', '공부하다')
+    conn.execute_command('HSET', 'nf:2', 'body', '먹었다')
+    env.expect('FT.SEARCH', 'nf', '먹다', 'NOCONTENT', 'DIALECT', 2).equal([1, 'nf:2'])
+    env.expect('FT.SEARCH', 'nf', '공부', 'NOCONTENT', 'DIALECT', 2).equal([0])
+    env.expect('FT.SEARCH', 'nf', '공부하다', 'NOCONTENT', 'DIALECT', 2).equal([1, 'nf:1'])
+
+
+@skip(cluster=True)
+def testKoreanHadaWeight(env):
+    """Equal-frequency bare forms should favor the user's side of the pair."""
+    conn = getConnectionByEnv(env)
+    env.expect('FT.CREATE', 'weight', 'PREFIX', 1, 'w:', 'LANGUAGE', 'korean',
+               'SCHEMA', 'body', 'TEXT').ok()
+    conn.execute_command('HSET', 'w:1', 'body', '공부')
+    conn.execute_command('HSET', 'w:2', 'body', '공부하다')
+    env.expect('FT.SEARCH', 'weight', '공부', 'NOCONTENT', 'DIALECT', 2).equal([2, 'w:1', 'w:2'])
+    env.expect('FT.SEARCH', 'weight', '공부하다', 'NOCONTENT', 'DIALECT', 2).equal([2, 'w:2', 'w:1'])
+
+
+@skip(cluster=True)
+def testKoreanHadaEndings(env):
+    """Check the complete ending list and reject longer or partially matching tokens."""
+    conn = getConnectionByEnv(env)
+    env.expect('FT.CREATE', 'endings', 'PREFIX', 1, 'e:', 'LANGUAGE', 'korean',
+               'SCHEMA', 'body', 'TEXT').ok()
+    endings = ('했다 했습니다 했어요 했고 했지만 했다고 했으면 한다 합니다 하고 하면 '
+               '해서 해요 해도 하는 한 하였다 하였습니다').split()
+    for ending in endings + ['했다니', '했', '했다면', '가방']:
+        conn.execute_command('HSET', 'e:' + ending, 'body', '공부' + ending)
+    for query in ('공부', '공부하다', '공부했어요'):
+        rows = env.cmd('FT.SEARCH', 'endings', query, 'NOCONTENT', 'LIMIT', 0, 30, 'DIALECT', 2)
+        env.assertEqual([rows[0], *sorted(rows[1:])],
+                        [len(endings), *sorted('e:' + ending for ending in endings)])
