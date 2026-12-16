@@ -9,6 +9,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #ifdef ENABLE_ASSERT
@@ -60,6 +61,8 @@
 #include "rmutil/rm_assert.h"
 #include "rs_wall_clock.h"
 #include "rules.h"
+#include "language.h"
+#include "search_options.h"
 #include "search_ctx.h"
 #include "spec.h"
 #include "special_case_ctx.h"
@@ -502,7 +505,8 @@ static bool extractKnnOptimizationContext(specialCaseCtx *knnCtx, ProfileOptions
 
 // Build the distributed MR command for FT.AGGREGATE
 static void buildMRCommand(RedisModuleString **argv, int argc, ProfileOptions profileOptions,
-                           AREQDIST_UpstreamInfo *us, MRCommand *xcmd, IndexSpec *sp) {
+                           AREQDIST_UpstreamInfo *us, MRCommand *xcmd, IndexSpec *sp,
+                           const RSSearchOptions *opts) {
   // We need to prepend the array with the command, index, and query that
   // we want to use. Lengths ride along so binary-capable arguments (the query,
   // user-defined names) reach the shards without strlen truncation.
@@ -590,8 +594,42 @@ static void buildMRCommand(RedisModuleString **argv, int argc, ProfileOptions pr
     APPEND_LITERAL("ADDSCORES");
   }
 
-  if (RMUtil_ArgIndex("VERBATIM", argv + 3 + profileArgs, argc - 3 - profileArgs) != -1) {
+  if (opts->flags & Search_Verbatim) {
     APPEND_LITERAL("VERBATIM");
+  }
+
+  // Expansion runs on each shard. Preserve the parsed options when the query
+  // selects Korean or overrides a Korean index default. Raw argv searches can
+  // mistake parameter values and field names for option keywords.
+  char fieldCount[32], slop[32];
+  if (sp->rule->lang_default == RS_LANG_KOREAN || opts->language == RS_LANG_KOREAN) {
+    const char *language = RSLanguage_ToString(opts->language);
+    if (language) {
+      APPEND_LITERAL("LANGUAGE");
+      APPEND_ARG(language, strlen(language));
+    }
+    if (opts->expanderName) {
+      APPEND_LITERAL("EXPANDER");
+      APPEND_ARG(opts->expanderName, strlen(opts->expanderName));
+    }
+    if (opts->slop >= 0) {
+      APPEND_LITERAL("SLOP");
+      int slopLen = snprintf(slop, sizeof(slop), "%d", opts->slop);
+      APPEND_ARG(slop, (size_t)slopLen);
+    }
+    if (opts->flags & Search_InOrder) {
+      APPEND_LITERAL("INORDER");
+    }
+    if (opts->legacy.ninfields) {
+      APPEND_LITERAL("INFIELDS");
+      int countLen = snprintf(fieldCount, sizeof(fieldCount), "%zu", opts->legacy.ninfields);
+      APPEND_ARG(fieldCount, (size_t)countLen);
+      for (size_t i = 0; i < opts->legacy.ninfields; ++i) {
+        size_t len;
+        const char *name = RedisModule_StringPtrLen(opts->legacy.infields[i], &len);
+        APPEND_ARG(name, len);
+      }
+    }
   }
 
   for (size_t ii = 0; ii < array_len(us->serialized); ++ii) {
@@ -641,7 +679,6 @@ static void buildMRCommand(RedisModuleString **argv, int argc, ProfileOptions pr
   array_free(tmparr);
   array_free(tmplens);
 }
-
 
 static void buildDistRPChain(AREQ *r, MRCommand *xcmd, AREQDIST_UpstreamInfo *us,
                              int (*nextFunc)(ResultProcessor *, SearchResult *),
@@ -783,6 +820,11 @@ static int prepareForExecution(AREQ *r, RedisModuleCtx *ctx, RedisModuleString *
   rc = AREQ_Compile(r, ctx, ac.offset, SearchDisk_IsEnabledForValidation(), status);
   if (rc != REDISMODULE_OK) return REDISMODULE_ERR;
 
+  if (sp->rule->lang_default == RS_LANG_KOREAN && r->searchopts.language == RS_LANG_UNSUPPORTED) {
+    QueryError_SetError(status, QUERY_ERROR_CODE_INVAL, "No such language");
+    return REDISMODULE_ERR;
+  }
+
   // User-facing cursors are unsupported on disk (flex). Reject before fan-out.
   // The coordinator's own shard fan-out (which always adds WITHCURSOR to the
   // shard `_FT.AGGREGATE`) does not pass through here.
@@ -834,7 +876,7 @@ static int prepareForExecution(AREQ *r, RedisModuleCtx *ctx, RedisModuleString *
   MRCommand xcmd;
   AggregateKnnContext knnSnapshot;
   bool hasKnnSnapshot = false;
-  buildMRCommand(argv, argc, profileOptions, &us, &xcmd, sp);
+  buildMRCommand(argv, argc, profileOptions, &us, &xcmd, sp, &r->searchopts);
 
   if (knnCtx) {
     hasKnnSnapshot = extractKnnOptimizationContext(knnCtx, profileOptions, &knnSnapshot);

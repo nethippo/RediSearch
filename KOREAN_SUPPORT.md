@@ -65,20 +65,30 @@ sample:2. 공부방 is a separate word in all three queries.
 
 The bundled stemmer maps 18 endings per base to 하다. It returns one form
 per token. The query expander adds the paired term once, looking up both
-its literal and prefixed stem postings. Each added lookup has weight 0.5.
+its literal and prefixed stem postings. The paired term uses half the query weight.
 Term frequency and the scorer still affect rank. No external dictionary is
 loaded. The list excludes ambiguous pairs such as 일 and 일하다.
 
 The rule applies to Korean TEXT queries. Quoted phrases, VERBATIM, TAG,
-and NOSTEM fields retain literal matching. For NOFIELDS indexes mixing
-stem-enabled and NOSTEM text, field provenance is unavailable. Korean
-queries retain the original token and prefixed stem lookup and skip the
-extra literal and paired lookups.
+and NOSTEM fields bypass pair expansion. When a schema mixes stem-enabled
+and NOSTEM text, the same literal can occur in both fields. Their normal
+postings share token positions. For these schemas only, Korean indexing
+isolates the seven pairs in stem-enabled fields using two internal prefixes
+for bare and inflected forms. This keeps positions and highlighting separate
+and works with NOFIELDS. It costs one extra posting for a bare member of a
+pair. For other words, mixed NOFIELDS queries omit the additional literal
+lemma lookup because the field of origin is unavailable.
 
-**Upgrade** — Reindex existing Korean documents to populate stems for the
-newly recognized particles and endings. Already indexed forms such as
-공부했다 benefit from query expansion immediately. Use the same build on
-every shard. The command syntax, reply format and RDB encoding are unchanged.
+**Upgrade** — Reindex existing Korean documents to populate the newly
+recognized endings and particles. Mixed schemas also require reindexing
+to isolate positions, including after adding the first indexed NOSTEM
+field with FT.ALTER. For schemas without NOSTEM, existing stems such as
+공부했다 benefit from expansion immediately. Use the same build on every
+shard. The command syntax, reply format and RDB encoding are unchanged.
+
+The cluster coordinator forwards LANGUAGE, EXPANDER, INFIELDS, SLOP and INORDER to
+FT.AGGREGATE shards for Korean indexes and explicit Korean queries.
+Use the same indexing and query language for full inflection coverage.
 
 ## Code and tests
 
